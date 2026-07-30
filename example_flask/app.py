@@ -15,14 +15,14 @@ import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from flask import Flask, redirect, request, session, jsonify, url_for
-from rnet_oauth import RNetAuth, RNetAi
+from rnet_oauth import RNetOAuthClient, ModelClient
 
 app = Flask(__name__)
 app.secret_key = "change-me-in-production"  # Required for session
 
 # ── Initialise the RNet OAuth client ───────────────────────────────────────────
 
-client = RNetAuth(
+client = RNetOAuthClient(
     client_id="rnet-xxxxxxxxx",         # replace with your Client ID
     client_secret="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",  # replace with your Client Secret
     redirect_uri="http://localhost:5000/callback"
@@ -52,7 +52,7 @@ def login():
     pkce = client.generate_pkce()
     session["pkce_verifier"] = pkce["verifier"]
 
-    auth_url = client.get_login_url(challenge=pkce["challenge"])
+    auth_url = client.get_authorization_url(challenge=pkce["challenge"])
     print(f"Redirecting to: {auth_url}")
     return redirect(auth_url)
 
@@ -71,7 +71,7 @@ def callback():
 
     try:
         verifier = session.pop("pkce_verifier", None)
-        tokens = client.exchange_token(code, code_verifier=verifier)
+        tokens = client.exchange_code_for_token(code, code_verifier=verifier)
         session["tokens"] = tokens
         return redirect(url_for("index"))
     except RuntimeError as exc:
@@ -87,7 +87,7 @@ def refresh():
         return "<p>No refresh token available.</p>", 400
 
     try:
-        new_tokens = client.refresh_token(rt)
+        new_tokens = client.refresh_access_token(rt)
         # Merge: keep any fields not returned by refresh response
         session["tokens"] = {**tokens, **new_tokens}
         return redirect(url_for("index"))

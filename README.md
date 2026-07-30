@@ -19,14 +19,14 @@ pip install rnet-oauth
 
 ### 1. Initialize the Clients
 ```python
-from rnet_oauth import RNetAuth, RNetAi
+from rnet_oauth import RNetOAuthClient, ModelClient
 
-auth = RNetAuth(
+auth = RNetOAuthClient(
     client_id='client-id',
     client_secret='client-secret',
     redirect_uri='redirect-uri'
 )
-ai = RNetAi()
+ai = ModelClient("gemini-2.5-flash-lite")
 ```
 
 ### 2. Generate Authorization URL (OAuth2 PKCE)
@@ -68,10 +68,10 @@ response = ai.chat({
             "parts": [{"text": "Hello!"}]
         }
     ]
-}, access_token, "gemini-2.5-flash-lite")
+}, access_token)
 ```
 
-### 6. Streaming AI Response (Untested)
+### 6. Streaming AI Response
 ```python
 for chunk in ai.chat_stream({
     "contents": [
@@ -80,49 +80,8 @@ for chunk in ai.chat_stream({
             "parts": [{"text": "Hello!"}]
         }
     ]
-}, access_token, "gemini-2.5-flash-lite"):
+}, access_token):
     print(chunk)
-```
-
-### 7. File Upload (Untested)
-```python
-with open("document.pdf", "rb") as f:
-    file_buffer = f.read()
-
-# Upload to Gemini
-gemini_upload = ai.gemini_file_upload(access_token, "gemini-2.5-flash-lite", file_buffer, "application/pdf", "document.pdf")
-print(gemini_upload['fileReference']) # Use this in chat payload
-
-# Upload to OpenAI
-openai_upload = ai.openai_file_upload(access_token, "gpt-4o", file_buffer, "application/pdf", "document.pdf")
-```
-
-### 8. File Deletion (Untested)
-```python
-# Gemini files auto-delete after 48 hours, so there is no delete method.
-# Delete an OpenAI file:
-ai.openai_file_delete(access_token, "gpt-4o", openai_upload['fileReference'])
-```
-
-### 9. AI Chat with File & Tools (Untested)
-```python
-payload = {
-    "contents": [
-        {
-            "role": "user",
-            "parts": [
-                { "text": "Based on this document, what is my name? Also search the web for the current weather in London." },
-                { "fileData": { "fileUri": gemini_upload['fileReference'], "mimeType": gemini_upload['mimeType'] } }
-            ]
-        }
-    ],
-    "tools": [
-        { "googleSearch": {} } # Enable Google Search tool
-    ]
-}
-
-response = ai.chat(payload, access_token, "gemini-2.5-flash-lite")
-print(response)
 ```
 
 ## License
